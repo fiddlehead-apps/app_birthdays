@@ -26,12 +26,22 @@ struct ListView: View {
     }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            list
+            #if os(macOS)
+            .background { findShortcut(proxy) }
+            #endif
+        }
+    }
+
+    @ViewBuilder private var list: some View {
         let all = store.visible
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Anywhere in the name, ignoring case and accents.
         let items = term.isEmpty ? all : all.filter { $0.birthday.name.localizedStandardContains(term) }
         List {
             header
-            if !all.isEmpty { searchField }
+            if !all.isEmpty { searchField.id(Self.searchRow) }
             if all.isEmpty {
                 emptyState
             } else if items.isEmpty {
@@ -65,6 +75,7 @@ struct ListView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .scrollDismissesKeyboard(.immediately)
         .background(Color.bg)
         #if os(macOS)
         .toolbar { macToolbar }
@@ -144,11 +155,13 @@ struct ListView: View {
         .plainRow(top: 4, bottom: 14)
     }
 
-    /// Case- and diacritic-insensitive match anywhere in the name.
+    private static let searchRow = "search"
+
     private var searchField: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(Color.muted)
+                .accessibilityHidden(true)
             TextField("Search", text: $query)
                 .textFieldStyle(.plain)
                 .font(.system(size: 17))
@@ -158,6 +171,9 @@ struct ListView: View {
                 .textInputAutocapitalization(.never)
                 #endif
                 .autocorrectionDisabled()
+                #if os(macOS)
+                .onExitCommand { query = ""; searching = false }
+                #endif
             if !query.isEmpty {
                 Button { query = "" } label: {
                     Image(systemName: "xmark.circle.fill").foregroundStyle(Color.muted)
@@ -173,6 +189,21 @@ struct ListView: View {
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.line, lineWidth: 1.5))
         .plainRow(top: 0, bottom: 10)
     }
+
+    #if os(macOS)
+    /// ⌘F scrolls up to the search field and puts the cursor in it.
+    private func findShortcut(_ proxy: ScrollViewProxy) -> some View {
+        Button("Search") {
+            proxy.scrollTo(Self.searchRow, anchor: .top)
+            // The row may only exist once the list has scrolled to it.
+            DispatchQueue.main.async { searching = true }
+        }
+        .keyboardShortcut("f")
+        .opacity(0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+    #endif
 
     private func noResults(_ term: String) -> some View {
         Text("No birthdays match “\(term)”.")
