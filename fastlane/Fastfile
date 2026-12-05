@@ -20,6 +20,7 @@
 #   fastlane build                          archive and upload a build (../build.sh --testflight)
 #   fastlane select_build build:202612052300   attach an uploaded build to the version (waits
 #                                           until App Store Connect has processed it)
+#   fastlane pricing                        free, all countries (once, for a new app)
 #
 # Nothing here submits for review.
 
@@ -190,5 +191,37 @@ platform :ios do
     UI.user_error!("Build #{number} is #{build.processing_state}, not VALID") unless build.processing_state == "VALID"
     version.select_build(build_id: build.id)
     UI.success("#{platform} #{version.version_string} now uses build #{build.app_version} (#{number}).")
+  end
+
+  desc "Set the price to free (base country Germany) and make the app available in all countries (only if not set yet)"
+  lane :pricing do
+    asc_key
+    a = app
+    c = Spaceship::ConnectAPI.client.tunes_request_client
+    has = ->(path) { begin; c.get(path).body["data"]; true; rescue Spaceship::UnexpectedResponse; false; end }
+    if has.call("v1/apps/#{a.id}/appAvailabilityV2") || !c.get("v1/appPriceSchedules/#{a.id}/manualPrices").body["data"].empty?
+      UI.important("Price or availability is already set; change it in App Store Connect.")
+      next
+    end
+    free = c.get("v1/apps/#{a.id}/appPricePoints", { "filter[territory]" => "DEU", limit: 200 }).body["data"]
+            .find { |p| p["attributes"]["customerPrice"].to_f.zero? } or UI.user_error!("No free price point")
+    c.post("v1/appPriceSchedules", {
+      data: { type: "appPriceSchedules", relationships: {
+        app: { data: { type: "apps", id: a.id } },
+        baseTerritory: { data: { type: "territories", id: "DEU" } },
+        manualPrices: { data: [{ type: "appPrices", id: "${free}" }] } } },
+      included: [{ type: "appPrices", id: "${free}", attributes: { startDate: nil },
+                   relationships: { appPricePoint: { data: { type: "appPricePoints", id: free["id"] } } } }] })
+    territories = c.get("v1/territories", { limit: 200 }).body["data"].map { |t| t["id"] }
+    included = territories.map do |t|
+      { type: "territoryAvailabilities", id: "${#{t}}", attributes: { available: true },
+        relationships: { territory: { data: { type: "territories", id: t } } } }
+    end
+    c.post("v2/appAvailabilities", {
+      data: { type: "appAvailabilities", attributes: { availableInNewTerritories: true }, relationships: {
+        app: { data: { type: "apps", id: a.id } },
+        territoryAvailabilities: { data: included.map { |x| { type: x[:type], id: x[:id] } } } } },
+      included: included })
+    UI.success("Free, available in #{territories.size} countries and regions and in new ones.")
   end
 end
