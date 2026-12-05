@@ -372,6 +372,17 @@
         }
       }
     },
+    "Birthday today: %@." : {
+      "comment" : "VoiceOver, Lock Screen widget: everyone whose birthday is today",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heute Geburtstag: %@."
+          }
+        }
+      }
+    },
     "Birthdays" : {
       "localizations" : {
         "de" : {
@@ -584,6 +595,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aus deinen Kontakten. Um das Datum zu ändern, bearbeite den Kontakt und gleiche erneut ab. Versteckte Geburtstage bleiben beim Abgleich versteckt."
+          }
+        }
+      }
+    },
+    "In the next 7 days: %lld." : {
+      "comment" : "VoiceOver, Lock Screen widget: how many birthdays in the next 7 days, not counting today",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In den nächsten 7 Tagen: %lld."
+          }
+        }
+      }
+    },
+    "Next birthday: %@." : {
+      "comment" : "VoiceOver, Lock Screen widget: the next person",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächster Geburtstag: %@."
           }
         }
       }
