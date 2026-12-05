@@ -39,13 +39,14 @@ struct SolaBirthdaysApp: App {
             .onAppear {
                 DemoData.seedIfRequested(store)
                 DemoData.openIfRequested(store, delegate.router)
+                DemoData.linkIfRequested(delegate.router)
                 #if os(macOS)
                 DemoData.snapshotIfRequested()
                 #endif
             }
             #endif
             .onOpenURL { url in
-                if let id = DeepLink.id(from: url) { delegate.router.open = id }
+                if let target = DeepLink.target(from: url) { delegate.router.route = target }
             }
             // initial: the app starts out active, so a cold start doesn't count as a change.
             .onChange(of: phase, initial: true) { _, phase in
@@ -64,10 +65,12 @@ struct SolaBirthdaysApp: App {
     }
 }
 
-/// Which birthday a widget or notification asked to open, or which sheet a menu command asked for.
+/// What a widget or notification asked to open (a birthday or the main list), or which sheet a
+/// menu command asked for. ListView handles each and sets it back to nil, so the same link twice
+/// in a row still counts.
 @Observable
 final class Router {
-    var open: UUID?
+    var route: DeepLink.Target?
     var sheet: ListView.Sheet?
 }
 
@@ -133,6 +136,6 @@ extension AppDelegate {
                                             didReceive response: UNNotificationResponse) async {
         guard let raw = response.notification.request.content.userInfo["birthday"] as? String,
               let id = UUID(uuidString: raw) else { return }
-        await MainActor.run { router.open = id }
+        await MainActor.run { router.route = .birthday(id) }
     }
 }

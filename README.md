@@ -45,13 +45,13 @@ Mitteilung.
 | Widget | Größe | Inhalt |
 | --- | --- | --- |
 | Nächste Geburtstage | klein | nächster Geburtstag mit Foto, große Zahl „Tage“, Name, Datum, Alter. Mehrere am selben Tag: Fotos überlappend, „Anna und Ida“. Heute: ganze Fläche himbeerrot mit Konfetti |
-| Nächste Geburtstage | mittel | links wie klein, rechts die drei danach mit Foto und Tagen (jede Zeile öffnet ihren Geburtstag) |
+| Nächste Geburtstage | mittel | links wie klein, rechts die drei danach mit Foto und Tagen |
 | Nächste Geburtstage | groß | oben der nächste als Zeile, darunter die fünf danach |
-| Datum und Geburtstage | Sperrbildschirm, über der Uhr | hinter dem Datum, das iOS dort selbst zeigt: „🎉 Anna +1 · 🎂 Ben in 3; +2“ – wer heute dran ist, wer als Nächstes in den nächsten 7 Tagen (Name und Tage) und wie viele danach noch kommen; kürzt sich je nach Platz bis auf die Anzahlen |
+| Datum und Geburtstage | Sperrbildschirm, über der Uhr | hinter dem Datum, das iOS dort selbst zeigt. Hat heute jemand Geburtstag: „🎉 Anna, Ben · 🎂 2“ – bis zu drei Namen von heute, die nächsten 7 Tage nur als Anzahl; kürzt sich je nach Platz zu „🎉 Anna, Ben“, „🎉 Anna +1“, „🎉 2 · 🎂 2“, „🎉 2“. Sonst: „🎂 Ben in 3; +2“ – wer als Nächstes kommt (Name und Tage) und wie viele danach in den nächsten 7 Tagen; kürzt sich bis auf die Anzahl. Die Varianten baut `InlineLine` (Prüfung: `tools/check_inline_line.sh`); VoiceOver liest einen ganzen Satz |
 | Nächste Geburtstage | Sperrbildschirm, rechteckig | die nächsten drei mit Tagen, heute fett |
-| Nächste Geburtstage | Sperrbildschirm, rund | Tage bis zum nächsten, Vorname |
+| Nächste Geburtstage | Sperrbildschirm, rund | Tage bis zum nächsten, Vorname; „Anna +1“, wenn mehrere am selben Tag |
 
-Antippen öffnet die App beim jeweiligen Geburtstag (`solabirthdays://birthday/<id>`).
+Antippen öffnet bei jedem Widget die Liste (`solabirthdays://list`): offene Karten zu, Suche leer, ganz oben. Eine Mitteilung öffnet den Geburtstag (`solabirthdays://birthday/<id>`; den Link nehmen auch ältere Widget-Zeitleisten noch); ist er versteckt oder gelöscht, öffnet sie die Liste.
 Auf dem Mac gibt es die Home-Widgets (klein, mittel, groß) für Schreibtisch und
 Mitteilungszentrale; Sperrbildschirm-Widgets gibt es dort nicht.
 

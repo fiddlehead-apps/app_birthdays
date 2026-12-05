@@ -38,8 +38,8 @@ struct HomeWidgetView: View {
             }
         }
         .containerBackground(for: .widget) { festive ? Color.brand : Color.surface }
-        // Tapping opens the first birthday; the rows in the medium widget link to their own.
-        .widgetURL(entry.items.first.map { DeepLink.url($0.id) })
+        // Every tap opens the list, the rows included: one rule for every widget.
+        .widgetURL(DeepLink.listURL)
     }
 
     private var empty: some View {
@@ -73,27 +73,25 @@ struct HomeWidgetView: View {
     private func upcomingList(_ items: [Upcoming], festive: Bool) -> some View {
         VStack(alignment: .leading, spacing: 9) {
             ForEach(items) { u in
-                Link(destination: DeepLink.url(u.id)) {
-                    HStack(spacing: 8) {
-                        Avatar(birthday: u.birthday, size: 30)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(u.birthday.shortName)
-                                .font(.system(size: 14, weight: .semibold))
-                                .lineLimit(1)
-                            Text(Texts.shortDayMonth(u.date))
-                                .font(.system(size: 11))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                                .foregroundStyle(festive ? Color.brandInk.opacity(0.75) : Color.muted)
-                        }
-                        Spacer(minLength: 4)
-                        Text(u.days == 0 ? Texts.days(0) : Texts.count(u.days))
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(festive ? Color.brandInk : Color.brand)
+                HStack(spacing: 8) {
+                    Avatar(birthday: u.birthday, size: 30)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(u.birthday.shortName)
+                            .font(.system(size: 14, weight: .semibold))
                             .lineLimit(1)
-                            .fixedSize()
-                            .widgetAccentable()
+                        Text(Texts.shortDayMonth(u.date))
+                            .font(.system(size: 11))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .foregroundStyle(festive ? Color.brandInk.opacity(0.75) : Color.muted)
                     }
+                    Spacer(minLength: 4)
+                    Text(u.days == 0 ? Texts.days(0) : Texts.count(u.days))
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(festive ? Color.brandInk : Color.brand)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .widgetAccentable()
                 }
             }
             Spacer(minLength: 0)

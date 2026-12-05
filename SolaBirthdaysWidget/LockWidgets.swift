@@ -3,50 +3,86 @@ import WidgetKit
 
 #if os(iOS)
 /// Above the clock, after the date the system shows there itself: who has a birthday today
-/// and who's coming up in the next 7 days. The system picks the longest variant that fits.
+/// and who's coming up in the next 7 days. `InlineLine` lists the versions; the first one that
+/// fits is shown.
 struct InlineView: View {
     let entry: BirthdayEntry
 
     var body: some View {
-        let today = entry.today
-        let soon = entry.soon
-        // "Anna", or "Anna +1" when several have their birthday today; shortest: just the count.
-        let todayName = today.first.map { today.count == 1 ? $0.birthday.shortName : "\($0.birthday.shortName) +\(today.count - 1)" }
-        let todayCount = today.isEmpty ? nil : "\(today.count)"
-        // The next one and how many days until it, then how many more follow within 7 days:
-        // "Ben in 3; +2", shorter "Ben +2"; shortest: just the count.
-        let soonCount = soon.isEmpty ? nil : "\(soon.count)"
-        let others = soon.count > 1 ? " +\(soon.count - 1)" : ""
-        let soonShort = soon.first.map { "\($0.birthday.shortName)\(others)" }
-        let soonLong = soon.first.map {
-            let next = String(localized: "\($0.birthday.shortName) in \($0.days)", comment: "Lock Screen: name and days until their birthday")
-            return soon.count > 1 ? "\(next);\(others)" : next
-        }
-
+        let versions = entry.inlineVersions
+        // Fixed slots: ViewThatFits is only proven with a fixed list of views in an inline widget.
+        // Unused slots repeat the shortest version.
+        let slot = { (i: Int) in line(versions.isEmpty ? nil : versions[min(i, versions.count - 1)]) }
         ViewThatFits {
-            line(today: todayName, soon: soonLong)
-            line(today: todayName, soon: soonShort)
-            line(today: todayCount, soon: soonShort)
-            line(today: todayCount, soon: soonCount)
-            line(today: todayCount, soon: nil)
+            slot(0)
+            slot(1)
+            slot(2)
+            slot(3)
+            slot(4)
+            slot(5)
         }
-        .widgetURL((today.first ?? soon.first).map { DeepLink.url($0.id) })
+        .accessibilityLabel(WidgetSpeech.summary(entry))
+        .widgetURL(DeepLink.listURL)
     }
 
-    private func line(today: String?, soon: String?) -> Text {
+    private func line(_ version: InlineLine.Version?) -> Text {
+        guard let version else { return Text(verbatim: "") }
         var parts: [Text] = []
-        if let today {
+        if let today = version.today {
             parts += [Text(Image(systemName: "party.popper")), Text(verbatim: " \(today)")]
         }
-        if let soon {
+        if let soon = version.soon {
             if !parts.isEmpty { parts.append(Text(verbatim: " · ")) }
-            parts += [Text(Image(systemName: "birthday.cake")), Text(verbatim: " \(soon)")]
+            parts += [Text(Image(systemName: "birthday.cake")), Text(verbatim: " \(text(soon))")]
         }
         return parts.reduce(Text(verbatim: "")) { Text("\($0)\($1)") }
     }
+
+    /// "Ben in 3; +2", "Ben +2", "3"
+    private func text(_ soon: InlineLine.Soon) -> String {
+        switch soon {
+        case .nameIn(let name, let days, let more):
+            let next = String(localized: "\(name) in \(days)", comment: "Lock Screen: name and days until their birthday")
+            return more > 0 ? "\(next); +\(more)" : next
+        case .name(let name, let more):
+            return more > 0 ? "\(name) +\(more)" : name
+        case .count(let n):
+            return "\(n)"
+        }
+    }
 }
 
-/// Rectangular: the next three birthdays. Circular: days until the next one.
+/// What VoiceOver reads for the Lock Screen widgets instead of icons and bare numbers.
+enum WidgetSpeech {
+    /// "Birthday today: Anna, Ben and Clara. In the next 7 days: 2." or
+    /// "Next birthday: Ben. In 3 days. In the next 7 days: 3."
+    static func summary(_ entry: BirthdayEntry) -> String {
+        var parts: [String] = []
+        if !entry.today.isEmpty {
+            let names = entry.today.map(\.birthday.shortName).formatted(.list(type: .and))
+            parts.append(String(localized: "Birthday today: \(names).", comment: "VoiceOver, Lock Screen widget: everyone whose birthday is today"))
+        } else if let next = entry.nextSoon {
+            parts.append(String(localized: "Next birthday: \(next.birthday.shortName).", comment: "VoiceOver, Lock Screen widget: the next person"))
+            parts.append("\(Texts.days(next.days)).")
+        }
+        if entry.soonCount > 0 {
+            parts.append(String(localized: "In the next 7 days: \(entry.soonCount).", comment: "VoiceOver, Lock Screen widget: how many birthdays in the next 7 days, not counting today"))
+        }
+        return parts.joined(separator: " ")
+    }
+
+    /// The round widget: everyone on the first date, and when.
+    static func circular(_ entry: BirthdayEntry) -> String {
+        guard let first = entry.items.first else { return String(localized: "Birthdays") }
+        let names = entry.items.prefix(entry.firstGroupCount).map(\.birthday.shortName).formatted(.list(type: .and))
+        if first.days == 0 {
+            return String(localized: "Birthday today: \(names).", comment: "VoiceOver, Lock Screen widget: everyone whose birthday is today")
+        }
+        return String(localized: "Next birthday: \(names).", comment: "VoiceOver, Lock Screen widget: the next person") + " \(Texts.days(first.days))."
+    }
+}
+
+/// Rectangular: the next three birthdays. Circular: days until the next one. A tap opens the list.
 struct LockView: View {
     let entry: BirthdayEntry
     @Environment(\.widgetFamily) private var family
@@ -56,7 +92,7 @@ struct LockView: View {
             if family == .accessoryCircular { CircularView(entry: entry) } else { RectangularView(entry: entry) }
         }
         .containerBackground(for: .widget) { Color.clear }
-        .widgetURL(entry.items.first.map { DeepLink.url($0.id) })
+        .widgetURL(DeepLink.listURL)
     }
 }
 
@@ -115,7 +151,8 @@ struct CircularView: View {
                             .font(.system(size: 22, weight: .bold, design: .rounded))
                             .minimumScaleFactor(0.6)
                     }
-                    Text(first.birthday.shortName)
+                    // "Anna +1" when several share the date, so nobody is silently left out.
+                    Text(verbatim: entry.firstGroupCount > 1 ? "\(first.birthday.shortName) +\(entry.firstGroupCount - 1)" : first.birthday.shortName)
                         .font(.system(size: first.days == 0 ? 12 : 10, weight: .semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
@@ -126,6 +163,8 @@ struct CircularView: View {
                     .font(.system(size: 22, weight: .semibold))
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(WidgetSpeech.circular(entry))
     }
 }
 #endif
