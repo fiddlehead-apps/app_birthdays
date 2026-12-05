@@ -1,0 +1,5 @@
+• Suche: Tippe oben in der Liste einen Namen ein, um Geburtstage schnell zu finden. Auf dem Mac mit ⌘F.
+• Sperrbildschirm: Die Zeile über der Uhr zeigt an einem Geburtstag jetzt die Namen von heute zuerst, bis zu drei.
+• Das runde Widget zeigt „+1“, wenn mehrere am selben Tag Geburtstag haben.
+• Ein Tipp auf ein Widget öffnet immer die Liste, ganz oben.
+• VoiceOver liest die Sperrbildschirm-Widgets als ganzen Satz vor.

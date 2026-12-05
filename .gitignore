@@ -3,3 +3,8 @@ xcuserdata/
 *.xcuserstate
 DerivedData/
 build/
+# fastlane output and App Store Connect API keys
+fastlane/report.xml
+fastlane/README.md
+fastlane/test_output/
+*.p8

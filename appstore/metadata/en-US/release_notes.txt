@@ -1,0 +1,5 @@
+• Search: type a name at the top of the list to find a birthday quickly. On the Mac with ⌘F.
+• Lock Screen: on a birthday, the line above the clock now shows today's names first, up to three.
+• The round widget shows "+1" when several people share a birthday.
+• Tapping a widget always opens the list, at the top.
+• VoiceOver reads the Lock Screen widgets as a full sentence.

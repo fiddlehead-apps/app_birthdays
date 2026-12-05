@@ -149,10 +149,14 @@ struct ListView: View {
 
     /// On the Mac only until the question was answered: the iPhone reminds too, so saying no is fine there.
     private var showsRemindersOff: Bool {
+        #if DEBUG
+        // App Store screenshots: the simulator can't grant notifications from the command line.
+        if UserDefaults.standard.bool(forKey: "demoNoBanner") { return false }
+        #endif
         #if os(macOS)
-        store.notifications == .notDetermined
+        return store.notifications == .notDetermined
         #else
-        store.notifications == .denied || store.notifications == .notDetermined
+        return store.notifications == .denied || store.notifications == .notDetermined
         #endif
     }
 

@@ -1,0 +1,5 @@
+Keine Anmeldung nötig. Die App funktioniert auch ohne Kontaktzugriff: „Von Hand hinzufügen“ antippen und einen Namen mit Geburtstag eintragen. Mit Kontaktzugriff übernimmt „Aus Kontakten übernehmen“ die Geburtstage aus den Kontakten; die Kontakte verlassen das Gerät nicht.
+
+Mitteilungen werden nur für Erinnerungen genutzt. iCloud-Sync ist standardmäßig aus und wird in den Einstellungen eingeschaltet.
+
+English: No sign-in needed. The app works without contacts access: tap "Add by hand" and enter a name and birthday. With access, "Import from contacts" reads birthdays from Contacts; contacts never leave the device. Notifications are used for reminders only. iCloud sync is off by default.

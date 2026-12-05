@@ -268,6 +268,8 @@ are live. Apple opens them during review.
 
 ## 6. Archive and upload: iPhone and iPad
 
+> **Shortcut:** `./build.sh --testflight` (or `fastlane build`) archives and uploads the iPhone/iPad and the Mac app in one go, with a build number from date and time; `fastlane metadata` uploads the texts and screenshots from `appstore/` (see [`metadata.md`](metadata.md)). The steps below are the manual way in Xcode.
+
 1. `./build.sh --bump`, then commit (see [step 4](#version-and-build-number)).
 2. Check that `~/git/sola-local.xcconfig` contains `SOLA_ICLOUD = YES` and the paid team.
 3. `open SolaBirthdays.xcodeproj`
