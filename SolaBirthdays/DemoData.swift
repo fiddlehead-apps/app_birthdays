@@ -26,7 +26,20 @@ enum DemoData {
     @MainActor static func openIfRequested(_ store: Store, _ router: Router) {
         let n = UserDefaults.standard.integer(forKey: "demoOpen")
         guard n > 0, store.visible.indices.contains(n - 1) else { return }
-        router.open = store.visible[n - 1].id
+        router.route = .birthday(store.visible[n - 1].id)
+    }
+
+    /// With `-demoLink <url>`, handles that link a few seconds after launch, as if a widget or
+    /// notification had been tapped, to check the routing in the simulator without its
+    /// "Open in …?" prompt. `-demoLinkDelay <seconds>` (default 4).
+    @MainActor static func linkIfRequested(_ router: Router) {
+        guard let raw = UserDefaults.standard.string(forKey: "demoLink"), let url = URL(string: raw),
+              let target = DeepLink.target(from: url) else { return }
+        let delay = UserDefaults.standard.object(forKey: "demoLinkDelay") == nil ? 4 : UserDefaults.standard.double(forKey: "demoLinkDelay")
+        Task {
+            try? await Task.sleep(for: .seconds(delay))
+            router.route = target
+        }
     }
 }
 

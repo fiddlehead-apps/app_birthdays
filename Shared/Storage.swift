@@ -122,14 +122,29 @@ nonisolated enum Storage {
     }
 }
 
-/// Opens a birthday from a widget or notification: solabirthdays://birthday/<id>
+/// Links into the app. Widgets send `solabirthdays://list` (the main list); notifications open a
+/// birthday, `solabirthdays://birthday/<id>`, which older widget timelines may still send too.
 nonisolated enum DeepLink {
     static let scheme = "solabirthdays"
 
+    /// Where a link leads.
+    enum Target: Equatable {
+        case birthday(UUID)
+        /// The main list: nothing open, search cleared, scrolled to the top.
+        case list
+    }
+
+    static let listURL = URL(string: "\(scheme)://list")!
+
     static func url(_ id: UUID) -> URL { URL(string: "\(scheme)://birthday/\(id.uuidString)")! }
 
-    static func id(from url: URL) -> UUID? {
-        guard url.scheme == scheme, url.host() == "birthday" else { return nil }
-        return UUID(uuidString: url.lastPathComponent)
+    /// nil for links that aren't the app's; a birthday link with a broken id opens the list.
+    static func target(from url: URL) -> Target? {
+        guard url.scheme == scheme else { return nil }
+        switch url.host() {
+        case "list": return .list
+        case "birthday": return UUID(uuidString: url.lastPathComponent).map(Target.birthday) ?? .list
+        default: return nil
+        }
     }
 }
