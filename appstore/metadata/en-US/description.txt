@@ -1,0 +1,21 @@
+Sola Birthdays makes sure you never forget a birthday again.
+
+The app gathers the birthdays from your contacts into a clear list: today, the next 7 days, then by month. You decide which birthdays to keep – the rest stays hidden.
+
+REMINDED IN TIME
+• By default a week before and on the day, at the time you choose.
+• Choose different reminders for any birthday.
+• The contact photo comes along in the notification.
+
+WIDGETS
+• Home Screen and Mac desktop: who's next, with photo, days to go and age.
+• Lock Screen: the date and upcoming birthdays above the clock, as a list or round.
+
+NOT IN YOUR CONTACTS?
+• Add birthdays by hand for anyone else – the year is optional.
+
+YOUR CONTACTS STAY WITH YOU
+• Everything stays on your device. Sync through your own iCloud only if you turn it on.
+• No account, no ads, no tracking.
+
+For iPhone, iPad and Mac. Sola Birthdays is free and open source.

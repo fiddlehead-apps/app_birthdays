@@ -27,115 +27,34 @@ Datenschutzangaben: „Daten werden nicht erfasst“ („Data Not Collected“).
 
 Alle Fragen „Nein/Keine“ → 4+.
 
-## Deutsch
+## Texte, Screenshots, Prüfungshinweise
 
-**Name** (16/30)
+Die Texte liegen als einzelne Dateien im fastlane-Format, eine Datei pro Feld und Sprache. Sie sind die einzige Quelle: hier ändern, dann hochladen. `fastlane check` prüft die Zeichenlimits und die Screenshots (Größe, kein Alphakanal).
 
-Sola Geburtstage
+| Was | Datei |
+| --- | --- |
+| Name (30 Zeichen) | `metadata/<sprache>/name.txt` |
+| Untertitel (30) | `metadata/<sprache>/subtitle.txt` |
+| Werbetext (170) | `metadata/<sprache>/promotional_text.txt` |
+| Keywords (100 Bytes) | `metadata/<sprache>/keywords.txt` |
+| Beschreibung (4000) | `metadata/<sprache>/description.txt` |
+| Neu in dieser Version | `metadata/<sprache>/release_notes.txt` (jetzt: 1.1) |
+| Support-, Marketing-, Datenschutz-URL | `metadata/<sprache>/support_url.txt`, `marketing_url.txt`, `privacy_url.txt` |
+| Copyright, Kategorien, Rechte an Inhalten | `metadata/copyright.txt`, `primary_category.txt`, `secondary_category.txt`, `content_rights.txt` |
+| Altersfreigabe (alles „Keine“/„Nein“ → 4+) | `metadata/age_rating.json` |
+| Hinweise für die Prüfung | `metadata/review_information/notes.txt` |
+| Kontakt für die Prüfung | `metadata/review_information/first_name.txt`, `last_name.txt`, `email_address.txt`; die Telefonnummer steht bewusst nicht im Repo (öffentlich), sondern in `ASC_REVIEW_PHONE` |
 
-**Untertitel / Subtitle** (26/30)
+`<sprache>` ist `de-DE` (Primärsprache, „Sola Geburtstage“) oder `en-US` („Sola Birthdays“). iOS- und Mac-Version bekommen dieselben Texte.
 
-Erinnerungen aus Kontakten
+### Screenshots
 
-**Werbetext / Promotional text** (144/170)
+- iPhone und iPad: `screenshots/<sprache>/`, je Gerät in der Reihenfolge der Dateinamen. Größen: iPhone 6,9" (1320 × 2868, `iphone-*`), iPhone 6,3" (1206 × 2622, `iphone63-*`, aus den 6,9"-Bildern verkleinert), iPad 13" (2064 × 2752).
+- Mac: `screenshots-mac/<sprache>/` (2880 × 1800). Eigener Ordner, weil fastlane sonst versucht, sie in die iOS-Version zu laden.
 
-Nie wieder einen Geburtstag vergessen: Erinnerungen zur Wunschzeit und Widgets für den Sperrbildschirm. Deine Kontakte bleiben auf deinem Gerät.
+`appstore/screenshots.sh` macht Liste (`-1`) und Geburtstag (`-2`) für iPhone und iPad im Simulator, auf Deutsch und Englisch, mit Demodaten (`-demoData YES`, `-demoOpen 2`, `-demoNoBanner YES`; siehe `DemoData.swift`, im Release-Build nicht enthalten), ohne Alphakanal. `iphone-3` (Einstellungen) entsteht von Hand. Alle Namen und Bilder sind erfunden.
 
-**Keywords** (94/100)
-
-```
-geburtstag,erinnerung,kontakte,widget,sperrbildschirm,alter,kalender,jahrestag,freunde,familie
-```
-
-**Beschreibung / Description** (1049/4000)
-
-```
-Sola Geburtstage sorgt dafür, dass du nie wieder einen Geburtstag vergisst.
-
-Die App holt die Geburtstage aus deinen Kontakten in eine übersichtliche Liste: heute, die nächsten 7 Tage, dann nach Monaten. Du entscheidest, welche Geburtstage du behalten willst – der Rest bleibt versteckt.
-
-RECHTZEITIG ERINNERT
-• Standardmäßig eine Woche vorher und am Tag selbst, zur Uhrzeit deiner Wahl.
-• Für jeden Geburtstag lässt sich eine eigene Auswahl treffen.
-• Das Kontaktfoto kommt mit in die Mitteilung.
-
-WIDGETS
-• Home-Bildschirm und Mac-Schreibtisch: wer als Nächstes dran ist, mit Foto, Tagen und Alter.
-• Sperrbildschirm: Datum und anstehende Geburtstage über der Uhr, als Liste oder rund.
-
-AUCH OHNE KONTAKT
-• Geburtstage von Leuten, die nicht in deinen Kontakten stehen, trägst du von Hand ein – das Jahr ist optional.
-
-DEINE KONTAKTE BLEIBEN BEI DIR
-• Alles bleibt auf deinem Gerät. Synchronisierung über deine eigene iCloud nur, wenn du sie einschaltest.
-• Kein Konto, keine Werbung, kein Tracking.
-
-Für iPhone, iPad und Mac. Sola Geburtstage ist kostenlos und Open Source.
-```
-
-## English
-
-**Name** (14/30)
-
-Sola Birthdays
-
-**Untertitel / Subtitle** (28/30)
-
-Reminders from your contacts
-
-**Werbetext / Promotional text** (123/170)
-
-Never forget a birthday again: reminders when you want them and Lock Screen widgets. Your contacts never leave your device.
-
-**Keywords** (92/100)
-
-```
-birthday,reminder,contacts,widget,lock screen,age,calendar,anniversary,friends,family,notify
-```
-
-**Beschreibung / Description** (866/4000)
-
-```
-Sola Birthdays makes sure you never forget a birthday again.
-
-The app gathers the birthdays from your contacts into a clear list: today, the next 7 days, then by month. You decide which birthdays to keep – the rest stays hidden.
-
-REMINDED IN TIME
-• By default a week before and on the day, at the time you choose.
-• Choose different reminders for any birthday.
-• The contact photo comes along in the notification.
-
-WIDGETS
-• Home Screen and Mac desktop: who's next, with photo, days to go and age.
-• Lock Screen: the date and upcoming birthdays above the clock, as a list or round.
-
-NOT IN YOUR CONTACTS?
-• Add birthdays by hand for anyone else – the year is optional.
-
-YOUR CONTACTS STAY WITH YOU
-• Everything stays on your device. Sync through your own iCloud only if you turn it on.
-• No account, no ads, no tracking.
-
-For iPhone, iPad and Mac. Sola Birthdays is free and open source.
-```
-
-## Hinweise für die Prüfung (App Review Information)
-
-Anmeldedaten: keine (Haken bei „Anmeldung erforderlich“ weglassen). Kontakt: dein Name, Telefonnummer und support@fiddlehead.eu.
-
-```
-Keine Anmeldung nötig. Die App funktioniert auch ohne Kontaktzugriff: „Von Hand hinzufügen“ antippen und einen Namen mit Geburtstag eintragen. Mit Kontaktzugriff übernimmt „Aus Kontakten übernehmen“ die Geburtstage aus den Kontakten; die Kontakte verlassen das Gerät nicht.
-
-Mitteilungen werden nur für Erinnerungen genutzt. iCloud-Sync ist standardmäßig aus und wird in den Einstellungen eingeschaltet.
-
-English: No sign-in needed. The app works without contacts access: tap "Add by hand" and enter a name and birthday. With access, "Import from contacts" reads birthdays from Contacts; contacts never leave the device. Notifications are used for reminders only. iCloud sync is off by default.
-```
-
-## Screenshots
-
-In `appstore/screenshots/<sprache>/`, in der Reihenfolge der Nummern hochladen. Größen: iPhone 6,9" (1320 × 2868, `iphone-*`), iPhone 6,3" (1206 × 2622, `iphone63-*`, aus den 6,9"-Bildern verkleinert), iPad 13" (2064 × 2752), Mac (2880 × 1800).
-
-Entstanden mit Demodaten: Debug-Build mit dem Startargument `-demoData YES` (siehe `DemoData.swift`; im Release-Build nicht enthalten). Alle Namen und Bilder sind erfunden. iPhone und iPad im Simulator; die Mac-Bilder zeichnet die App selbst (Fenster auf hellem Hintergrund, braucht keine Bildschirmaufnahme-Erlaubnis), getrennt von den echten Daten und ohne die Erinnerungen anzufassen:
+Die Mac-Bilder zeichnet die App selbst (Fenster auf hellem Hintergrund, braucht keine Bildschirmaufnahme-Erlaubnis), getrennt von den echten Daten und ohne die Erinnerungen anzufassen:
 
 ```bash
 APP="<DerivedData>/Build/Products/Debug/Sola Birthdays.app"
@@ -145,33 +64,28 @@ open -n "$APP" --args -demoFolder /tmp/sola-demo -demoOpen 2 -demoSnapshot /tmp/
 
 Damit das Fenster aktiv aussieht (farbige Fensterknöpfe), muss die App vorne sein: nach dem Start noch einmal `open "$APP"`.
 
-- `screenshots/de/ipad-1.png`
-- `screenshots/de/ipad-2.png`
-- `screenshots/de/iphone-1.png`
-- `screenshots/de/iphone-2.png`
-- `screenshots/de/iphone-3.png`
-- `screenshots/de/iphone63-1.png`
-- `screenshots/de/iphone63-2.png`
-- `screenshots/de/iphone63-3.png`
-- `screenshots/de/mac-1.png`
-- `screenshots/de/mac-2.png`
-- `screenshots/en/ipad-1.png`
-- `screenshots/en/ipad-2.png`
-- `screenshots/en/iphone-1.png`
-- `screenshots/en/iphone-2.png`
-- `screenshots/en/iphone-3.png`
-- `screenshots/en/iphone63-1.png`
-- `screenshots/en/iphone63-2.png`
-- `screenshots/en/iphone63-3.png`
-- `screenshots/en/mac-1.png`
-- `screenshots/en/mac-2.png`
+### Hochladen mit fastlane
 
-## Vor dem Einreichen
+Einmalig: API-Schlüssel (Rolle „App Manager“) nach `~/.appstoreconnect/`, nie ins Repo; in `~/.zshrc` `ASC_KEY_ID`, `ASC_ISSUER_ID` und `ASC_REVIEW_PHONE` (siehe `fastlane/Fastfile`). Dann im Repo:
 
-Schritt für Schritt: [`RELEASE.md`](RELEASE.md).
+```bash
+fastlane build                          # ./build.sh --testflight: iPhone/iPad und Mac, Buildnummer = Datum und Uhrzeit
+fastlane metadata                       # iPhone/iPad: Texte, Neuigkeiten, Screenshots, Altersfreigabe, Prüfungshinweise
+fastlane metadata platform:mac          # dasselbe für die Mac-Version
+fastlane select_build build:<nummer>                # Build der iOS-Version zuweisen (wartet auf die Verarbeitung)
+fastlane select_build build:<nummer> platform:mac   # Build der Mac-Version zuweisen
+fastlane status                         # Versionen, Zustand, zugewiesener Build, letzte Uploads
+```
 
-- In App Store Connect unter Business den **EU-Händlerstatus (DSA)** angeben, sonst erscheint die App in der EU nicht.
-- Buildnummer erhöhen: `./build.sh --bump` (jeder Upload, auch für TestFlight, braucht eine höhere; iPhone und Mac dürfen dieselbe haben).
-- Archiv bauen: Xcode → Product → Archive (Release, Schema der App) → Distribute App → App Store Connect.
-- **CloudKit-Schema auf Production deployen** (CloudKit Console → Container der Geburtstage-App → Deploy Schema Changes).
-- **Mac:** In App Store Connect bei der App die Plattform macOS hinzufügen (gleicher Eintrag, gleiche Bundle-ID). Eigenes Archiv mit dem Ziel „Any Mac“ hochladen, die Mac-Screenshots (`mac-*.png`) und dieselben Texte. Die Mac-Version durchläuft eine eigene Prüfung.
+Nichts davon reicht zur Prüfung ein. `fastlane metadata` braucht eine Version im Zustand „Bereit zur Einreichung“ (für 1.1 legt `deliver` sie an, wenn es sie noch nicht gibt).
+
+## Vor dem Einreichen (1.1)
+
+Schritt für Schritt für die erste Version: [`RELEASE.md`](RELEASE.md). Für 1.1:
+
+1. PR „widgets name today's people first“ und diesen PR mergen; die Gerätechecks aus dem Brief (`concepts_brief.md`, Ende) machen.
+2. `fastlane build` (lädt iPhone/iPad und Mac hoch), dann `fastlane metadata` und `fastlane metadata platform:mac`, dann `fastlane select_build build:<nummer>` für beide Plattformen.
+3. In TestFlight kurz prüfen, dann in App Store Connect beide Versionen „Zur Prüfung hinzufügen“.
+4. Release taggen: `git tag v1.1 <commit> && git push origin v1.1`.
+
+Die Buildnummer setzt `--testflight` aus Datum und Uhrzeit (z. B. 202612052300); `./build.sh --bump` braucht es dafür nicht mehr.

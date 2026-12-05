@@ -1,0 +1,2 @@
+# The app's bundle ID ($(BUNDLE_ID_PREFIX).birthdays in Config/Config.xcconfig); iOS and Mac share it.
+app_identifier("eu.fiddlehead.sola.birthdays")
