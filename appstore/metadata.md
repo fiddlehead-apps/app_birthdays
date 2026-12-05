@@ -38,7 +38,7 @@ Die Texte liegen als einzelne Dateien im fastlane-Format, eine Datei pro Feld un
 | Werbetext (170) | `metadata/<sprache>/promotional_text.txt` |
 | Keywords (100 Bytes) | `metadata/<sprache>/keywords.txt` |
 | Beschreibung (4000) | `metadata/<sprache>/description.txt` |
-| Neu in dieser Version | `metadata/<sprache>/release_notes.txt` (jetzt: 1.1) |
+| Neu in dieser Version | `metadata/<sprache>/release_notes.txt` (jetzt: 1.2) |
 | Support-, Marketing-, Datenschutz-URL | `metadata/<sprache>/support_url.txt`, `marketing_url.txt`, `privacy_url.txt` |
 | Copyright, Kategorien, Rechte an Inhalten | `metadata/copyright.txt`, `primary_category.txt`, `secondary_category.txt`, `content_rights.txt` |
 | Altersfreigabe (alles „Keine“/„Nein“ → 4+) | `metadata/age_rating.json` |
@@ -77,15 +77,17 @@ fastlane select_build build:<nummer> platform:mac   # Build der Mac-Version zuwe
 fastlane status                         # Versionen, Zustand, zugewiesener Build, letzte Uploads
 ```
 
-Nichts davon reicht zur Prüfung ein. `fastlane metadata` braucht eine Version im Zustand „Bereit zur Einreichung“ (für 1.1 legt `deliver` sie an, wenn es sie noch nicht gibt).
+Nichts davon reicht zur Prüfung ein. `fastlane metadata` braucht eine Version im Zustand „Bereit zur Einreichung“ (für 1.2 legt `deliver` sie an, wenn es sie noch nicht gibt).
 
-## Vor dem Einreichen (1.1)
+## Vor dem Einreichen (1.2)
 
-Schritt für Schritt für die erste Version: [`RELEASE.md`](RELEASE.md). Für 1.1:
+Die als „1.0“ veröffentlichte App wurde mit der App-Version 1.1 gebaut (Upload vom 15.11.2026), Apple nimmt deshalb erst wieder 1.2 oder höher an.
+
+Schritt für Schritt für die erste Version: [`RELEASE.md`](RELEASE.md). Für 1.2:
 
 1. PR „widgets name today's people first“ und diesen PR mergen; die Gerätechecks aus dem Brief (`concepts_brief.md`, Ende) machen.
 2. `fastlane build` (lädt iPhone/iPad und Mac hoch), dann `fastlane metadata` und `fastlane metadata platform:mac`, dann `fastlane select_build build:<nummer>` für beide Plattformen.
 3. In TestFlight kurz prüfen, dann in App Store Connect beide Versionen „Zur Prüfung hinzufügen“.
-4. Release taggen: `git tag v1.1 <commit> && git push origin v1.1`.
+4. Release taggen: `git tag v1.2 <commit> && git push origin v1.2`.
 
 Die Buildnummer setzt `--testflight` aus Datum und Uhrzeit (z. B. 202612052300); `./build.sh --bump` braucht es dafür nicht mehr.

@@ -182,9 +182,10 @@ case "$MODE" in
   testflight)
     BUILD_NUMBER="${BUILD_NUMBER:-$(date +%Y%m%d%H%M)}"
     AUTH=()
-    if [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ]; then
-      KEY="${ASC_KEY_PATH:-$HOME/.appstoreconnect/AuthKey_$ASC_KEY_ID.p8}"
-      [ -f "$KEY" ] && AUTH=(-authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" -authenticationKeyPath "$KEY")
+    # The account signed in to Xcode uploads, unless ASC_KEY_PATH names a key on purpose. Cloud
+    # signing needs a key with the Admin role; an App Manager key fails with a permission error.
+    if [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -f "$ASC_KEY_PATH" ]; then
+      AUTH=(-authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" -authenticationKeyPath "$ASC_KEY_PATH")
     fi
     echo "Build $BUILD_NUMBER"
     testflight_upload "iPhone, iPad" ios 'generic/platform=iOS'
