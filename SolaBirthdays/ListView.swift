@@ -31,7 +31,28 @@ struct ListView: View {
             #if os(macOS)
             .background { findShortcut(proxy) }
             #endif
+            // initial: a link or notification tapped on a cold start can set it before the list is on screen.
+            .onChange(of: router.route, initial: true) { _, route in
+                guard let route else { return }
+                open(route, proxy)
+                router.route = nil
+            }
         }
+    }
+
+    /// A birthday opens its card. The list, and a birthday that is hidden or no longer there,
+    /// open the main list: whatever sheet is open closes (unsaved input in Add, Edit or Sync
+    /// included, as a birthday link always did), the search is cleared and the list scrolls to the top.
+    private func open(_ route: DeepLink.Target, _ proxy: ScrollViewProxy) {
+        if case .birthday(let id) = route, let b = store.birthday(id), !b.hidden {
+            sheet = .detail(id)
+            return
+        }
+        sheet = nil
+        router.sheet = nil
+        query = ""
+        searching = false
+        proxy.scrollTo(Self.headerRow, anchor: .top)
     }
 
     @ViewBuilder private var list: some View {
@@ -40,7 +61,7 @@ struct ListView: View {
         // Anywhere in the name, ignoring case and accents.
         let items = term.isEmpty ? all : all.filter { $0.birthday.name.localizedStandardContains(term) }
         List {
-            header
+            header.id(Self.headerRow)
             if !all.isEmpty { searchField.id(Self.searchRow) }
             if all.isEmpty {
                 emptyState
@@ -100,12 +121,6 @@ struct ListView: View {
             sheet = s
             router.sheet = nil
         }
-        // initial: a notification tapped on a cold start can set it before the list is on screen.
-        .onChange(of: router.open, initial: true) { _, id in
-            guard let id else { return }
-            if store.birthday(id) != nil { sheet = .detail(id) }
-            router.open = nil
-        }
     }
 
     // MARK: Parts
@@ -155,6 +170,7 @@ struct ListView: View {
         .plainRow(top: 4, bottom: 14)
     }
 
+    private static let headerRow = "header"
     private static let searchRow = "search"
 
     private var searchField: some View {
