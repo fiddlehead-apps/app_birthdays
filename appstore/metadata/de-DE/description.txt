@@ -1,0 +1,21 @@
+Sola Geburtstage sorgt dafür, dass du nie wieder einen Geburtstag vergisst.
+
+Die App holt die Geburtstage aus deinen Kontakten in eine übersichtliche Liste: heute, die nächsten 7 Tage, dann nach Monaten. Du entscheidest, welche Geburtstage du behalten willst – der Rest bleibt versteckt.
+
+RECHTZEITIG ERINNERT
+• Standardmäßig eine Woche vorher und am Tag selbst, zur Uhrzeit deiner Wahl.
+• Für jeden Geburtstag lässt sich eine eigene Auswahl treffen.
+• Das Kontaktfoto kommt mit in die Mitteilung.
+
+WIDGETS
+• Home-Bildschirm und Mac-Schreibtisch: wer als Nächstes dran ist, mit Foto, Tagen und Alter.
+• Sperrbildschirm: Datum und anstehende Geburtstage über der Uhr, als Liste oder rund.
+
+AUCH OHNE KONTAKT
+• Geburtstage von Leuten, die nicht in deinen Kontakten stehen, trägst du von Hand ein – das Jahr ist optional.
+
+DEINE KONTAKTE BLEIBEN BEI DIR
+• Alles bleibt auf deinem Gerät. Synchronisierung über deine eigene iCloud nur, wenn du sie einschaltest.
+• Kein Konto, keine Werbung, kein Tracking.
+
+Für iPhone, iPad und Mac. Sola Geburtstage ist kostenlos und Open Source.

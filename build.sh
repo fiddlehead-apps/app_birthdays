@@ -9,6 +9,9 @@
 #   ./build.sh --icloud         build with iCloud sync (needs a paid developer team)
 #   ./build.sh --bump           raise the build number by one, before an App Store or TestFlight
 #                               upload (alone it only does that; with other options it builds after)
+#   ./build.sh --testflight     archive with iCloud and upload to App Store Connect: the iPhone/iPad
+#                               app and the Mac app (needs the paid team and its account in Xcode)
+#   ./build.sh --testflight --no-mac   only the iPhone/iPad app
 #
 # Environment:
 #   DEVICE_ID   iPhone to install on (default: the one paired physical iPhone;
@@ -16,6 +19,8 @@
 #   TEAM_ID     Apple team for signing (default: SOLA_TEAM from Config/Config.xcconfig,
 #               overridable in ../sola-local.xcconfig)
 #   BUILD_DIR   builds and logs (default: /tmp/sola-build, shared with ../build-sola-apps.sh)
+#   BUILD_NUMBER  build number for --testflight (default: date and time, YYYYMMDDHHMM, so every
+#               upload gets a new, higher one; the project's own number stays as it is)
 #
 # For your own copy, set SOLA_TEAM and BUNDLE_ID_PREFIX in ../sola-local.xcconfig
 # (see Config/Config.xcconfig). The free Personal Team can sign
@@ -46,6 +51,8 @@ for arg in "$@"; do
     --mac)          MODE=mac ;;
     --icloud)       SETTINGS+=("SOLA_ICLOUD=YES") ;;
     --bump)         BUMP=1 ;;
+    --testflight)   MODE=testflight ;;
+    --no-mac)       NOMAC=1 ;;
     -h|--help)      sed -n '2,/^$/p' "$HERE/$(basename "$0")" | sed -e '$d' -e 's/^# \{0,1\}//'; exit 0 ;;
     *)              echo "Unknown argument: $arg (see --help)"; exit 2 ;;
   esac
@@ -156,8 +163,34 @@ install_mac() {
     ditto "$MAC_APP" "/Applications/$APPFILE"
 }
 
+# testflight_upload "label" key destination: archive and upload one platform.
+testflight_upload() {
+  local label="$1" key="$2" destination="$3"
+  local archive="$OUT/$APP_KEY-$key.xcarchive"
+  rm -rf "$archive" "$OUT/$APP_KEY-$key-export"
+  step "$NAME ($label, archive)" "$OUT/$APP_KEY-$key-archive.log" \
+    xcodebuild -project "$PROJECT" -scheme "$SCHEME" -configuration Release \
+      -destination "$destination" -archivePath "$archive" -allowProvisioningUpdates \
+      "${SETTINGS[@]}" SOLA_ICLOUD=YES CURRENT_PROJECT_VERSION="$BUILD_NUMBER" archive || return 1
+  step "$NAME ($label) to App Store Connect" "$OUT/$APP_KEY-$key-upload.log" \
+    xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist "$HERE/Config/ExportOptions-TestFlight.plist" \
+      -exportPath "$OUT/$APP_KEY-$key-export" -allowProvisioningUpdates "${AUTH[@]}"
+}
+
 START=$(date +%s)
 case "$MODE" in
+  testflight)
+    BUILD_NUMBER="${BUILD_NUMBER:-$(date +%Y%m%d%H%M)}"
+    AUTH=()
+    # The account signed in to Xcode uploads, unless ASC_KEY_PATH names a key on purpose. Cloud
+    # signing needs a key with the Admin role; an App Manager key fails with a permission error.
+    if [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -f "$ASC_KEY_PATH" ]; then
+      AUTH=(-authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" -authenticationKeyPath "$ASC_KEY_PATH")
+    fi
+    echo "Build $BUILD_NUMBER"
+    testflight_upload "iPhone, iPad" ios 'generic/platform=iOS'
+    [ "$NOMAC" = 1 ] || testflight_upload "Mac" mac 'generic/platform=macOS'
+    ;;
   install)
     install_device
     ;;

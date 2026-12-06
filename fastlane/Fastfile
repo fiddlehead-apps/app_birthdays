@@ -1,0 +1,227 @@
+# App Store listing and uploads for Sola Birthdays (Sola Geburtstage). The texts and screenshots live in
+# ../appstore/ (see appstore/metadata.md); they are the only source, edit them there.
+# The same Fastfile is used by every Sola app; only the settings below differ.
+#
+# The API key stays outside the repo. Set these in your shell (e.g. ~/.zshrc):
+#   export ASC_KEY_ID=ABC123DEFG
+#   export ASC_ISSUER_ID=12345678-aaaa-bbbb-cccc-1234567890ab
+#   export ASC_KEY_PATH=~/.appstoreconnect/AuthKey_ABC123DEFG.p8   # optional, this is the default
+#
+# The App Review contact phone is required by App Store Connect but stays out of the
+# public repo too (the rest of the contact is in appstore/metadata/review_information/):
+#   export ASC_REVIEW_PHONE="+49 171 1234567"
+#
+#   fastlane check                          length limits and screenshot sizes (offline)
+#   fastlane status                         versions, state, builds and languages (read-only)
+#   fastlane metadata                       texts and screenshots for the version in the Xcode project
+#   fastlane metadata screenshots:false     texts only
+#   fastlane metadata version:1.1           a specific App Store version
+#   fastlane metadata platform:mac          the Mac version (Mac screenshots from screenshots-mac/)
+#   fastlane build                          archive and upload a build (../build.sh --testflight)
+#   fastlane select_build build:202612052300   attach an uploaded build to the version (waits
+#                                           until App Store Connect has processed it)
+#   fastlane pricing                        free, all countries (once, for a new app)
+#
+# Nothing here submits for review.
+
+# ---- Settings for this app ----------------------------------------------------------
+PROJECT = "SolaBirthdays.xcodeproj"          # MARKETING_VERSION is read from here
+LISTING = "appstore"          # texts in LISTING/metadata, screenshots in LISTING/screenshots
+MAC = true                    # the App Store record has a macOS version too
+# -----------------------------------------------------------------------------------------
+
+LIMITS = { # file => [limit, counted in bytes]
+  "name.txt" => [30, false], "subtitle.txt" => [30, false],
+  "promotional_text.txt" => [170, false], "keywords.txt" => [100, true],
+  "description.txt" => [4000, false], "release_notes.txt" => [4000, false]
+}.freeze
+
+# Screenshot sizes App Store Connect accepts for the slots the Sola apps fill.
+SCREENSHOT_SIZES = {
+  "iPhone 6.9\"" => [[1320, 2868], [2868, 1320], [1290, 2796], [2796, 1290]],
+  "iPhone 6.3\"" => [[1206, 2622], [2622, 1206], [1179, 2556], [2556, 1179]],
+  "iPad 13\"" => [[2064, 2752], [2752, 2064], [2048, 2732], [2732, 2048]],
+  "Apple Watch" => [[422, 514], [410, 502], [416, 496], [396, 484], [368, 448]],
+  "Mac" => [[2880, 1800], [2560, 1600], [1440, 900], [1280, 800]]
+}.freeze
+
+default_platform(:ios)
+
+platform :ios do
+  def listing(*parts)
+    File.expand_path(File.join("..", LISTING, *parts), __dir__)
+  end
+
+  private_lane :asc_key do
+    key_id = ENV.fetch("ASC_KEY_ID") { UI.user_error!("Set ASC_KEY_ID (see the top of fastlane/Fastfile).") }
+    issuer_id = ENV.fetch("ASC_ISSUER_ID") { UI.user_error!("Set ASC_ISSUER_ID (see the top of fastlane/Fastfile).") }
+    path = File.expand_path(ENV.fetch("ASC_KEY_PATH", "~/.appstoreconnect/AuthKey_#{key_id}.p8"))
+    UI.user_error!("API key not found at #{path}") unless File.exist?(path)
+    app_store_connect_api_key(key_id: key_id, issuer_id: issuer_id, key_filepath: path)
+  end
+
+  private_lane :app do
+    bundle_id = CredentialsManager::AppfileConfig.try_fetch_value(:app_identifier)
+    Spaceship::ConnectAPI::App.find(bundle_id) or UI.user_error!("#{bundle_id} not found in App Store Connect")
+  end
+
+  # The App Review contact: files in LISTING/metadata/review_information/ plus the
+  # phone number from ASC_REVIEW_PHONE.
+  private_lane :review_information do
+    read = ->(name) { path = listing("metadata", "review_information", "#{name}.txt"); File.exist?(path) ? File.read(path).strip : nil }
+    phone = ENV["ASC_REVIEW_PHONE"].to_s.strip
+    UI.user_error!("Set ASC_REVIEW_PHONE, e.g. export ASC_REVIEW_PHONE=\"+49 171 1234567\" (see the top of fastlane/Fastfile).") if phone.empty?
+    UI.user_error!("ASC_REVIEW_PHONE must start with + and the country code, e.g. +49 171 1234567.") unless phone.start_with?("+")
+    {
+      first_name: read.call("first_name"),
+      last_name: read.call("last_name"),
+      email_address: read.call("email_address"),
+      phone_number: phone,
+      notes: read.call("notes")
+    }.compact
+  end
+
+  # MARKETING_VERSION from the Xcode project (the same for all targets).
+  private_lane :marketing_version do
+    pbxproj = File.read(File.expand_path("../#{PROJECT}/project.pbxproj", __dir__))
+    versions = pbxproj.scan(/MARKETING_VERSION = ([\d.]+);/).flatten.uniq
+    UI.user_error!("MARKETING_VERSION not found") if versions.empty?
+    UI.user_error!("The targets have different MARKETING_VERSIONs: #{versions.join(', ')}") if versions.size > 1
+    versions.first
+  end
+
+  desc "Check the texts against App Store limits and the screenshots against the accepted sizes (offline)"
+  lane :check do
+    problems = []
+    Dir[listing("metadata", "*", "*.txt")].sort.each do |path|
+      limit, in_bytes = LIMITS[File.basename(path)]
+      next unless limit
+      text = File.read(path).strip
+      size = in_bytes ? text.bytesize : text.length
+      rel = path.sub("#{listing}/", "")
+      problems << "#{rel}: #{size}/#{limit}#{' bytes' if in_bytes}" if size > limit
+      problems << "#{rel}: keywords are separated by commas only, without spaces" if File.basename(path) == "keywords.txt" && text.include?(", ")
+      problems << "#{rel}: empty" if text.empty? && File.basename(path) != "release_notes.txt"
+    end
+    accepted = SCREENSHOT_SIZES.values.flatten(1)
+    Dir[listing("screenshots{,-mac}", "*", "*.{png,jpg,jpeg}")].sort.each do |path|
+      w, h = `sips -g pixelWidth -g pixelHeight "#{path}"`.scan(/pixel(?:Width|Height): (\d+)/).flatten.map(&:to_i)
+      problems << "#{path.sub("#{listing}/", '')}: #{w} × #{h} is not an App Store screenshot size" unless accepted.include?([w, h])
+      problems << "#{path.sub("#{listing}/", '')}: has an alpha channel (App Store Connect rejects it)" if `sips -g hasAlpha "#{path}"`.include?("hasAlpha: yes")
+    end
+    if problems.empty?
+      UI.success("Texts and screenshots are within the App Store limits.")
+    else
+      problems.each { |p| UI.error(p) }
+      UI.user_error!("#{problems.size} problem(s), see above.")
+    end
+  end
+
+  desc "Show the App Store versions, their state, attached build and languages, plus the latest builds (read-only)"
+  lane :status do
+    asc_key
+    a = app
+    UI.message("#{a.name} (#{a.bundle_id}), primary language #{a.primary_locale}")
+    a.get_app_store_versions.each do |v|
+      locales = v.get_app_store_version_localizations.map(&:locale).sort.join(", ")
+      build = (v.get_build rescue nil)
+      UI.message("  #{v.platform} #{v.version_string}: #{v.app_store_state}, build #{build&.version || '–'} - #{locales}")
+    end
+    Spaceship::ConnectAPI::Build.all(app_id: a.id, sort: "-uploadedDate", limit: 5).first(5).each do |b|
+      UI.message("  build #{b.app_version} (#{b.version}) #{b.platform}: #{b.processing_state}, uploaded #{b.uploaded_date}")
+    end
+  end
+
+  desc "Upload texts and screenshots from the listing folder to App Store Connect (no build, no submission)"
+  lane :metadata do |options|
+    check
+    asc_key
+    mac = options[:platform].to_s == "mac"
+    UI.user_error!("This app has no Mac version (MAC = false at the top of the Fastfile).") if mac && !MAC
+    shots = listing(mac ? "screenshots-mac" : "screenshots")
+    rating = listing("metadata", "age_rating.json")
+    deliver(
+      platform: mac ? "osx" : "ios",
+      app_review_information: review_information,
+      app_version: (options[:version] || marketing_version).to_s,
+      metadata_path: listing("metadata"),
+      screenshots_path: shots,
+      app_rating_config_path: (File.exist?(rating) ? rating : nil),
+      skip_binary_upload: true,
+      skip_screenshots: options[:screenshots].to_s == "false" || !Dir.exist?(shots),
+      overwrite_screenshots: true,
+      submit_for_review: false,
+      automatic_release: false,
+      run_precheck_before_submit: false,
+      force: true # no HTML preview; the files in the listing folder are the source of truth
+    )
+    # Content rights ("does the app show third-party content?"), which deliver leaves out.
+    rights = listing("metadata", "content_rights.txt")
+    if File.exist?(rights)
+      value = File.read(rights).strip # DOES_NOT_USE_THIRD_PARTY_CONTENT or USES_THIRD_PARTY_CONTENT
+      app.update(attributes: { contentRightsDeclaration: value })
+      UI.message("Content rights: #{value}")
+    end
+  end
+
+  desc "Archive the app and upload it to App Store Connect (../build.sh --testflight)"
+  lane :build do |options|
+    args = ["--testflight"]
+    args << "--no-mac" if options[:mac].to_s == "false"
+    sh("cd .. && ./build.sh #{args.join(' ')}")
+  end
+
+  desc "Attach an uploaded build to the App Store version (waits for processing; no submission)"
+  lane :select_build do |options|
+    asc_key
+    number = options[:build].to_s
+    UI.user_error!("Pass the build number, e.g. fastlane select_build build:202612052300") if number.empty?
+    mac = options[:platform].to_s == "mac"
+    platform = mac ? Spaceship::ConnectAPI::Platform::MAC_OS : Spaceship::ConnectAPI::Platform::IOS
+    a = app
+    version = a.get_edit_app_store_version(platform: platform) or UI.user_error!("No editable #{platform} version")
+    build = nil
+    60.times do
+      build = Spaceship::ConnectAPI::Build.all(app_id: a.id, build_number: number, platform: platform).first
+      break if build && build.processed?
+      UI.message(build ? "Build #{number} is #{build.processing_state}, waiting …" : "Build #{number} not in App Store Connect yet, waiting …")
+      sleep(30)
+    end
+    UI.user_error!("Build #{number} isn't processed after 30 minutes") unless build&.processed?
+    UI.user_error!("Build #{number} is #{build.processing_state}, not VALID") unless build.processing_state == "VALID"
+    version.select_build(build_id: build.id)
+    UI.success("#{platform} #{version.version_string} now uses build #{build.app_version} (#{number}).")
+  end
+
+  desc "Set the price to free (base country Germany) and make the app available in all countries (only if not set yet)"
+  lane :pricing do
+    asc_key
+    a = app
+    c = Spaceship::ConnectAPI.client.tunes_request_client
+    has = ->(path) { begin; c.get(path).body["data"]; true; rescue Spaceship::UnexpectedResponse; false; end }
+    if has.call("v1/apps/#{a.id}/appAvailabilityV2") || !c.get("v1/appPriceSchedules/#{a.id}/manualPrices").body["data"].empty?
+      UI.important("Price or availability is already set; change it in App Store Connect.")
+      next
+    end
+    free = c.get("v1/apps/#{a.id}/appPricePoints", { "filter[territory]" => "DEU", limit: 200 }).body["data"]
+            .find { |p| p["attributes"]["customerPrice"].to_f.zero? } or UI.user_error!("No free price point")
+    c.post("v1/appPriceSchedules", {
+      data: { type: "appPriceSchedules", relationships: {
+        app: { data: { type: "apps", id: a.id } },
+        baseTerritory: { data: { type: "territories", id: "DEU" } },
+        manualPrices: { data: [{ type: "appPrices", id: "${free}" }] } } },
+      included: [{ type: "appPrices", id: "${free}", attributes: { startDate: nil },
+                   relationships: { appPricePoint: { data: { type: "appPricePoints", id: free["id"] } } } }] })
+    territories = c.get("v1/territories", { limit: 200 }).body["data"].map { |t| t["id"] }
+    included = territories.map do |t|
+      { type: "territoryAvailabilities", id: "${#{t}}", attributes: { available: true },
+        relationships: { territory: { data: { type: "territories", id: t } } } }
+    end
+    c.post("v2/appAvailabilities", {
+      data: { type: "appAvailabilities", attributes: { availableInNewTerritories: true }, relationships: {
+        app: { data: { type: "apps", id: a.id } },
+        territoryAvailabilities: { data: included.map { |x| { type: x[:type], id: x[:id] } } } } },
+      included: included })
+    UI.success("Free, available in #{territories.size} countries and regions and in new ones.")
+  end
+end
